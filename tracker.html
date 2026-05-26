@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tracker">
+<meta name="theme-color" content="#111827">
+<title>Calorie & Hardloop Tracker</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+:root {
+  --bg-deep: #111827;
+  --bg-card: #1a2540;
+  --bg-card2: #1e2d4a;
+  --bg-input: #223058;
+  --bg-input-field: #2a3d6e;
+  --border: rgba(120,160,230,0.15);
+  --border-mid: rgba(120,160,230,0.28);
+  --accent: #5b8dee;
+  --accent-dim: rgba(91,141,238,0.15);
+  --text-primary: #eaf0fb;
+  --text-secondary: #8faad4;
+  --text-muted: #4d6a96;
+  --green: #3ecf8e;
+  --green-dim: rgba(62,207,142,0.12);
+  --red: #e05c6a;
+  --red-dim: rgba(224,92,106,0.12);
+  --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+html, body {
+  height: 100%;
+  width: 100%;
+  background: var(--bg-deep);
+  color: var(--text-primary);
+  font-family: var(--font);
+  overflow: hidden;
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  background: linear-gradient(160deg, #16213a 0%, #0f1929 100%);
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+}
+
+.nav {
+  display: flex;
+  border-bottom: 0.5px solid var(--border);
+  background: rgba(17,24,39,0.97);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  flex-shrink: 0;
+  padding-top: env(safe-area-inset-top);
+}
+.nav-btn {
+  flex: 1; padding: 13px 4px 11px;
+  font-size: 11px; font-weight: 600; color: #c8d8f0;
+  background: none; border: none; cursor: pointer;
+  border-bottom: 2px solid transparent; margin-bottom: -0.5px;
+  transition: color 0.2s; letter-spacing: 0.03em;
+}
+.nav-btn i { display: block; font-size: 19px; margin-bottom: 3px; }
+.nav-btn.active { color: #ffffff; border-bottom-color: var(--accent); }
+.nav-btn:not(.active):hover { color: #ffffff; }
+
+.content {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.tab { display: none; padding: 16px; }
+.tab.active { display: block; }
+
+.lbl { font-size: 10px; font-weight: 700; color: #6a8ab8; letter-spacing: 0.09em; text-transform: uppercase; margin: 18px 0 8px; }
+.lbl:first-child { margin-top: 0; }
+
+.card { background: var(--bg-card); border: 0.5px solid var(--border); border-radius: 14px; padding: 14px 16px; margin-bottom: 10px; }
+
+.top-stats { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; margin-bottom: 8px; }
+.stat-box { background: var(--bg-card); border: 0.5px solid var(--border); border-radius: 14px; padding: 14px; }
+.stat-label { font-size: 10px; color: var(--text-secondary); letter-spacing: 0.05em; margin-bottom: 6px; }
+.stat-val { font-size: 26px; font-weight: 500; color: var(--text-primary); line-height: 1; }
+.stat-unit { font-size: 11px; color: var(--text-muted); margin-top: 3px; }
+
+.saldo-box { background: var(--green-dim); border: 0.5px solid rgba(62,207,142,0.22); border-radius: 14px; padding: 16px; text-align: center; margin-bottom: 8px; }
+.saldo-box.neg { background: var(--red-dim); border-color: rgba(224,92,106,0.22); }
+.saldo-box .lbl2 { font-size: 10px; color: var(--text-secondary); letter-spacing: 0.07em; margin-bottom: 4px; text-transform: uppercase; font-weight: 600; }
+.saldo-box .big { font-size: 36px; font-weight: 500; color: var(--green); line-height: 1; }
+.saldo-box.neg .big { color: var(--red); }
+.saldo-box .sub { font-size: 12px; color: var(--text-secondary); margin-top: 4px; }
+
+.pbar-wrap { margin: 0 0 12px; }
+.pbar-bg { background: rgba(255,255,255,0.06); border-radius: 4px; height: 6px; overflow: hidden; }
+.pbar-fill { height: 100%; border-radius: 4px; transition: width 0.4s; background: var(--accent); }
+.pbar-fill.over { background: var(--red); }
+.pbar-labels { display: flex; justify-content: space-between; font-size: 10px; color: var(--text-muted); margin-top: 4px; }
+
+.meal-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; margin-bottom: 8px; }
+.meal-tile { background: var(--bg-card2); border: 0.5px solid var(--border); border-radius: 12px; padding: 12px; cursor: pointer; transition: border-color 0.15s; }
+.meal-tile.active { border-color: var(--accent); }
+.meal-tile-lbl { font-size: 10px; color: var(--text-secondary); margin-bottom: 4px; }
+.meal-tile-val { font-size: 20px; font-weight: 500; color: var(--text-primary); }
+.meal-tile-u { font-size: 10px; color: var(--text-muted); margin-top: 1px; }
+
+.edit-panel { display: none; background: var(--bg-input); border: 0.5px solid var(--border-mid); border-radius: 12px; padding: 12px; margin-bottom: 8px; }
+.edit-panel.open { display: block; }
+
+.irow { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.irow:last-child { margin-bottom: 0; }
+.irow label { font-size: 13px; color: #c8d8f0; flex: 1; }
+.irow input, .irow select {
+  width: 110px; text-align: right; font-size: 14px; padding: 8px 10px;
+  border: 0.5px solid var(--border-mid); border-radius: 9px;
+  background: var(--bg-input-field); color: var(--text-primary);
+  -webkit-appearance: none; appearance: none;
+}
+.irow input:focus, .irow select:focus { outline: none; border-color: var(--accent); }
+.irow select { text-align: left; }
+
+.run-kcal-box { background: var(--bg-card2); border: 0.5px solid var(--border); border-radius: 12px; padding: 12px 14px; display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.run-kcal-box label { font-size: 13px; color: #c8d8f0; flex: 1; }
+.run-kcal-box input { width: 90px; text-align: right; font-size: 14px; padding: 8px 10px; border: 0.5px solid var(--border-mid); border-radius: 9px; background: var(--bg-input-field); color: var(--text-primary); -webkit-appearance: none; }
+.run-kcal-box input:focus { outline: none; border-color: var(--accent); }
+
+.day-nav { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+.day-nav button { background: var(--bg-card); border: 0.5px solid var(--border); border-radius: 9px; padding: 8px 13px; cursor: pointer; color: #ffffff; font-size: 16px; }
+.day-nav span { flex: 1; text-align: center; font-weight: 500; font-size: 14px; color: var(--text-primary); }
+
+.run-header { display: grid; grid-template-columns: 1.2fr 0.8fr 0.9fr 0.9fr 0.9fr; gap: 4px; font-size: 10px; color: var(--text-muted); padding-bottom: 8px; border-bottom: 0.5px solid var(--border); margin-bottom: 2px; letter-spacing: 0.04em; text-transform: uppercase; font-weight: 600; }
+.run-row2 { display: grid; grid-template-columns: 1.2fr 0.8fr 0.9fr 0.9fr 0.9fr; gap: 4px; font-size: 12px; padding: 9px 0; border-bottom: 0.5px solid var(--border); color: var(--text-primary); align-items: center; }
+.run-row2:last-child { border-bottom: none; }
+.run-row2 .dim { color: var(--text-secondary); }
+
+.week-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; margin-bottom: 10px; }
+.wk-box { background: var(--bg-card2); border: 0.5px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+.wk-lbl { font-size: 10px; color: var(--text-secondary); margin-bottom: 3px; }
+.wk-val { font-size: 17px; font-weight: 500; color: var(--text-primary); }
+
+.chart-wrap { position: relative; width: 100%; height: 190px; }
+.chart-wrap-sm { position: relative; width: 100%; height: 160px; }
+
+.seg { display: flex; background: var(--bg-input); border-radius: 10px; padding: 3px; gap: 2px; margin-bottom: 12px; }
+.seg-btn { flex: 1; padding: 7px 4px; font-size: 10px; font-weight: 600; border: none; border-radius: 7px; background: none; color: var(--text-muted); cursor: pointer; transition: all 0.15s; letter-spacing: 0.02em; }
+.seg-btn.active { background: var(--bg-card); color: #a8c4f8; }
+
+.upload-zone { border: 1px dashed var(--border-mid); border-radius: 12px; padding: 20px; text-align: center; cursor: pointer; color: var(--text-secondary); font-size: 13px; margin-bottom: 10px; }
+.upload-zone i { font-size: 26px; display: block; margin-bottom: 6px; color: var(--text-muted); }
+
+input[type=file] { display: none; }
+
+.btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; border: 0.5px solid var(--border-mid); border-radius: 9px; background: none; cursor: pointer; font-size: 13px; color: var(--text-primary); }
+.btn.pri { background: var(--accent); border-color: transparent; color: #fff; }
+.btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+
+.empty { text-align: center; padding: 28px 0; color: var(--text-muted); font-size: 13px; }
+.empty i { font-size: 28px; display: block; margin-bottom: 6px; }
+
+.bmr-readout { font-size: 13px; color: var(--text-secondary); margin-top: 10px; line-height: 1.7; padding: 10px 12px; background: var(--bg-input); border-radius: 9px; }
+.bmr-readout strong { color: var(--text-primary); font-weight: 500; }
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="nav">
+    <button class="nav-btn active" onclick="showTab('kcal',this)">
+      <i class="ti ti-flame"></i>Calorieën
+    </button>
+    <button class="nav-btn" onclick="showTab('progress',this)">
+      <i class="ti ti-chart-bar"></i>Voortgang
+    </button>
+    <button class="nav-btn" onclick="showTab('run',this)">
+      <i class="ti ti-run"></i>Hardlopen
+    </button>
+    <button class="nav-btn" onclick="showTab('settings',this)">
+      <i class="ti ti-adjustments"></i>Instellingen
+    </button>
+  </nav>
+
+  <div class="content">
+
+    <!-- KCAL TAB -->
+    <div class="tab active" id="tab-kcal">
+      <div class="day-nav">
+        <button onclick="changeDay(-1)"><i class="ti ti-chevron-left"></i></button>
+        <span id="day-label">Vandaag</span>
+        <button onclick="changeDay(1)"><i class="ti ti-chevron-right"></i></button>
+      </div>
+      <div class="top-stats">
+        <div class="stat-box">
+          <div class="stat-label">GEGETEN</div>
+          <div class="stat-val" id="s-gegeten">0</div>
+          <div class="stat-unit">kcal</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">BUDGET (BMR + SPORT)</div>
+          <div class="stat-val" id="s-budget">—</div>
+          <div class="stat-unit">kcal</div>
+        </div>
+      </div>
+      <div class="saldo-box" id="saldo-box">
+        <div class="lbl2">Dagelijks saldo</div>
+        <div class="big" id="s-saldo">—</div>
+        <div class="sub" id="s-saldo-sub">Vul je BMR in bij instellingen</div>
+      </div>
+      <div class="pbar-wrap">
+        <div class="pbar-bg"><div class="pbar-fill" id="pbar" style="width:0%"></div></div>
+        <div class="pbar-labels"><span id="pbar-l">0 kcal</span><span id="pbar-r">budget: —</span></div>
+      </div>
+      <div class="lbl">Maaltijden</div>
+      <div class="meal-grid">
+        <div class="meal-tile" id="tile-ontbijt" onclick="toggleMeal('ontbijt')">
+          <div class="meal-tile-lbl">Ontbijt</div>
+          <div class="meal-tile-val" id="mv-ontbijt">0</div>
+          <div class="meal-tile-u">kcal</div>
+        </div>
+        <div class="meal-tile" id="tile-lunch" onclick="toggleMeal('lunch')">
+          <div class="meal-tile-lbl">Lunch</div>
+          <div class="meal-tile-val" id="mv-lunch">0</div>
+          <div class="meal-tile-u">kcal</div>
+        </div>
+        <div class="meal-tile" id="tile-diner" onclick="toggleMeal('diner')">
+          <div class="meal-tile-lbl">Diner</div>
+          <div class="meal-tile-val" id="mv-diner">0</div>
+          <div class="meal-tile-u">kcal</div>
+        </div>
+        <div class="meal-tile" id="tile-snacks" onclick="toggleMeal('snacks')">
+          <div class="meal-tile-lbl">Snacks</div>
+          <div class="meal-tile-val" id="mv-snacks">0</div>
+          <div class="meal-tile-u">kcal</div>
+        </div>
+      </div>
+      <div class="edit-panel" id="ep-ontbijt"><div class="irow"><label>Ontbijt kcal</label><input type="number" id="ei-ontbijt" min="0" placeholder="0" oninput="saveMeal('ontbijt')"></div></div>
+      <div class="edit-panel" id="ep-lunch"><div class="irow"><label>Lunch kcal</label><input type="number" id="ei-lunch" min="0" placeholder="0" oninput="saveMeal('lunch')"></div></div>
+      <div class="edit-panel" id="ep-diner"><div class="irow"><label>Diner kcal</label><input type="number" id="ei-diner" min="0" placeholder="0" oninput="saveMeal('diner')"></div></div>
+      <div class="edit-panel" id="ep-snacks"><div class="irow"><label>Snacks kcal</label><input type="number" id="ei-snacks" min="0" placeholder="0" oninput="saveMeal('snacks')"></div></div>
+      <div class="lbl">Bewegen vandaag</div>
+      <div class="run-kcal-box">
+        <label><i class="ti ti-shoe" style="margin-right:6px;color:var(--accent)"></i>Stappen <span id="stappen-kcal-lbl" style="color:var(--text-muted);font-size:11px;margin-left:4px"></span></label>
+        <input type="number" id="stappen-in" min="0" placeholder="0" oninput="saveStappen()">
+      </div>
+      <div class="run-kcal-box">
+        <label><i class="ti ti-flame" style="margin-right:6px;color:var(--accent)"></i>Hardlopen verbrand (kcal)</label>
+        <input type="number" id="run-kcal-in" min="0" placeholder="0" oninput="saveRunKcal()">
+      </div>
+      <div class="run-kcal-box">
+        <label><i class="ti ti-bike" style="margin-right:6px;color:var(--accent)"></i>Fietsen verbrand (kcal)</label>
+        <input type="number" id="fiets-kcal-in" min="0" placeholder="0" oninput="saveFietsKcal()">
+      </div>
+      <div class="run-kcal-box" onclick="toggleFiets()" id="fiets-box" style="cursor:pointer;user-select:none">
+        <label style="cursor:pointer;pointer-events:none"><i class="ti ti-bike" style="margin-right:6px;color:var(--accent)"></i>Huis ↔ station fietsen ×2 <span style="color:var(--text-muted);font-size:11px">(+250 kcal)</span></label>
+        <div id="fiets-toggle" style="width:44px;height:26px;border-radius:13px;background:var(--bg-input);border:0.5px solid var(--border-mid);position:relative;flex-shrink:0;transition:background 0.2s">
+          <div id="fiets-knob" style="width:20px;height:20px;border-radius:50%;background:rgba(255,255,255,0.3);position:absolute;top:3px;left:3px;transition:all 0.2s"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VOORTGANG TAB -->
+    <div class="tab" id="tab-progress">
+      <div class="lbl">Saldo afgelopen 7 dagen</div>
+      <div class="card"><div class="chart-wrap"><canvas id="chartBalance"></canvas></div></div>
+      <div class="lbl">Gegeten kcal per dag</div>
+      <div class="card"><div class="chart-wrap-sm"><canvas id="chartKcal"></canvas></div></div>
+      <div class="lbl">Weekgemiddelden</div>
+      <div class="card" id="p-weekavg">
+        <div class="empty" style="padding:16px 0"><i class="ti ti-chart-bar"></i>Nog te weinig data</div>
+      </div>
+    </div>
+
+    <!-- HARDLOPEN TAB -->
+    <div class="tab" id="tab-run">
+      <div class="lbl">Importeer CSV (Garmin / Strava)</div>
+      <div class="upload-zone" onclick="document.getElementById('csv-in').click()">
+        <i class="ti ti-upload"></i>
+        Klik om CSV te uploaden
+        <div style="font-size:11px;margin-top:3px;color:var(--text-muted)">Garmin of Strava activiteiten export</div>
+      </div>
+      <input type="file" id="csv-in" accept=".csv" onchange="handleCSV(event)">
+      <div class="lbl">Handmatig toevoegen</div>
+      <div class="card">
+        <div class="irow"><label>Datum</label><input type="date" id="r-datum" style="width:140px;text-align:left"></div>
+        <div class="irow"><label>Afstand (km)</label><input type="number" id="r-km" placeholder="0.0" step="0.1" min="0"></div>
+        <div class="irow"><label>Tempo (mm:ss/km)</label><input type="text" id="r-tempo" placeholder="5:30"></div>
+        <div class="irow"><label>Duur (min)</label><input type="number" id="r-tijd" placeholder="30" min="0"></div>
+        <div class="irow"><label>Hartslag (bpm)</label><input type="number" id="r-hr" placeholder="150" min="0"></div>
+        <div class="irow"><label>Verbrand (kcal)</label><input type="number" id="r-cal" placeholder="300" min="0"></div>
+        <div class="btn-row"><button class="btn pri" onclick="addRun()"><i class="ti ti-plus"></i>Toevoegen</button></div>
+      </div>
+      <div class="lbl">Deze week</div>
+      <div class="card">
+        <div class="week-grid">
+          <div class="wk-box"><div class="wk-lbl">Afstand</div><div class="wk-val" id="w-km">0 km</div></div>
+          <div class="wk-box"><div class="wk-lbl">Tijd</div><div class="wk-val" id="w-tijd">0 min</div></div>
+          <div class="wk-box"><div class="wk-lbl">Gem. hartslag</div><div class="wk-val" id="w-hr">— bpm</div></div>
+          <div class="wk-box"><div class="wk-lbl">Verbrand</div><div class="wk-val" id="w-cal">0 kcal</div></div>
+        </div>
+      </div>
+      <div class="lbl">Voortgang 12 weken</div>
+      <div class="card">
+        <div class="seg">
+          <button class="seg-btn active" onclick="setMetric('km',this)">Km</button>
+          <button class="seg-btn" onclick="setMetric('tijd',this)">Tijd</button>
+          <button class="seg-btn" onclick="setMetric('hr',this)">Hartslag</button>
+          <button class="seg-btn" onclick="setMetric('cal',this)">Kcal</button>
+        </div>
+        <div class="chart-wrap"><canvas id="chartWeeks"></canvas></div>
+      </div>
+      <div class="lbl">Alle activiteiten</div>
+      <div class="card">
+        <div class="run-header">
+          <div>Datum</div><div>Km</div><div>Tempo</div><div>HR</div><div>Kcal</div>
+        </div>
+        <div id="run-list"><div class="empty"><i class="ti ti-run"></i>Nog geen activiteiten</div></div>
+      </div>
+    </div>
+
+    <!-- INSTELLINGEN TAB -->
+    <div class="tab" id="tab-settings">
+      <div class="lbl">Jouw gegevens</div>
+      <div class="card">
+        <div class="irow"><label>Geslacht</label>
+          <select id="s-geslacht" onchange="saveBMR()" style="width:110px">
+            <option value="m">Man</option>
+            <option value="v">Vrouw</option>
+          </select>
+        </div>
+        <div class="irow"><label>Leeftijd</label><input type="number" id="s-leeftijd" placeholder="25" min="10" max="100" oninput="saveBMR()"></div>
+        <div class="irow"><label>Gewicht (kg)</label><input type="number" id="s-gewicht" placeholder="75" min="30" oninput="saveBMR()"></div>
+        <div class="irow"><label>Lengte (cm)</label><input type="number" id="s-lengte" placeholder="180" min="100" oninput="saveBMR()"></div>
+        <div class="bmr-readout" id="bmr-out">Vul je gegevens in om je BMR te berekenen.</div>
+      </div>
+      <div class="lbl">Data</div>
+      <div class="card">
+        <div class="btn-row">
+          <button class="btn" onclick="exportData()"><i class="ti ti-download"></i>Exporteer data</button>
+          <button class="btn" onclick="if(confirm('Hardloopdata wissen?')){state.runs=[];save();renderRunTab();alert('Hardloopdata gewist!');}"><i class="ti ti-trash"></i>Wis hardloopdata</button>
+          <button class="btn" onclick="document.getElementById('import-in').click()"><i class="ti ti-upload"></i>Importeer data</button>
+          <input type="file" id="import-in" accept=".json" onchange="importData(event)">
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+let state = { bmr:{geslacht:'m',leeftijd:null,gewicht:null,lengte:null}, days:{}, runs:[] };
+let offset=0, openMeal=null, runMetric='km';
+let cBal=null, cKcal=null, cWeeks=null;
+
+Chart.defaults.color='#8faad4';
+Chart.defaults.borderColor='rgba(120,160,230,0.1)';
+
+function load() {
+  try { const s=localStorage.getItem('tracker_v3'); if(s) state=JSON.parse(s); } catch(e){}
+  if(!state.runs) state.runs=[];
+  if(!state.days) state.days={};
+  applySettings();
+}
+
+function save() {
+  try { localStorage.setItem('tracker_v3', JSON.stringify(state)); } catch(e){}
+}
+
+function dateKey(off) {
+  const d=new Date(); d.setDate(d.getDate()+off);
+  // Gebruik lokale tijd ipv UTC zodat datum klopt in Nederland
+  const y=d.getFullYear();
+  const m=String(d.getMonth()+1).padStart(2,'0');
+  const day=String(d.getDate()).padStart(2,'0');
+  return y+'-'+m+'-'+day;
+}
+
+function fmtDay(off) {
+  if(off===0) return 'Vandaag';
+  if(off===-1) return 'Gisteren';
+  if(off===1) return 'Morgen';
+  const d=new Date(); d.setDate(d.getDate()+off);
+  return d.toLocaleDateString('nl-NL',{weekday:'short',day:'numeric',month:'short'});
+}
+
+function showTab(t,btn) {
+  document.querySelectorAll('.tab').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(el=>el.classList.remove('active'));
+  document.getElementById('tab-'+t).classList.add('active');
+  if(btn) btn.classList.add('active');
+  if(t==='progress') renderProgress();
+  if(t==='run') renderRunTab();
+}
+
+function changeDay(d) {
+  offset+=d;
+  document.getElementById('day-label').textContent=fmtDay(offset);
+  renderKcal();
+}
+
+function getDay(off) {
+  const k=dateKey(off);
+  if(!state.days[k]) state.days[k]={ontbijt:0,lunch:0,diner:0,snacks:0,run:0};
+  return state.days[k];
+}
+
+function calcBMR() {
+  const b=state.bmr;
+  if(!b.gewicht||!b.lengte||!b.leeftijd) return null;
+  if(b.geslacht==='m') return Math.round(10*b.gewicht+6.25*b.lengte-5*b.leeftijd+5);
+  return Math.round(10*b.gewicht+6.25*b.lengte-5*b.leeftijd-161);
+}
+
+function renderKcal() {
+  const day=getDay(offset);
+  const meals=['ontbijt','lunch','diner','snacks'];
+  meals.forEach(m=>{
+    document.getElementById('mv-'+m).textContent=day[m]||0;
+    const ei=document.getElementById('ei-'+m);
+    if(document.activeElement!==ei) ei.value=day[m]||'';
+  });
+  const ri=document.getElementById('run-kcal-in');
+  if(document.activeElement!==ri) ri.value=day.run||'';
+  const fi=document.getElementById('fiets-kcal-in');
+  if(fi&&document.activeElement!==fi) fi.value=day.fietskcal||'';
+  const si=document.getElementById('stappen-in');
+  if(si&&document.activeElement!==si){
+    si.value=day.stappen||'';
+    const lbl=document.getElementById('stappen-kcal-lbl');
+    if(lbl&&day.stappen){const {uitleg}=calcNetto(day);lbl.textContent=uitleg;}
+    else if(lbl) lbl.textContent='';
+  }
+  const tog=document.getElementById('fiets-toggle');
+  const knob=document.getElementById('fiets-knob');
+  if(tog){
+    if(day.fiets){tog.style.background='var(--accent)';knob.style.left='21px';knob.style.background='#fff';knob.style.opacity='1';}
+    else{tog.style.background='var(--bg-input)';knob.style.left='3px';knob.style.background='rgba(255,255,255,0.3)';knob.style.opacity='1';}
+  }
+
+  const eaten=meals.reduce((a,m)=>a+(day[m]||0),0);
+  const runKcal=day.run||0;
+  const bmr=calcBMR();
+  const fietsKcal=(getDay(offset).fiets?250:0)+(getDay(offset).fietskcal||0);
+  const stappenKcal=getDay(offset).stappenkcal||0;
+  const budget=bmr?bmr+runKcal+fietsKcal+stappenKcal:null;
+
+  document.getElementById('s-gegeten').textContent=eaten;
+  document.getElementById('s-budget').textContent=budget||'—';
+
+  const saldoBox=document.getElementById('saldo-box');
+  const saldoEl=document.getElementById('s-saldo');
+  const saldoSub=document.getElementById('s-saldo-sub');
+
+  if(budget) {
+    const saldo=budget-eaten;
+    saldoEl.textContent=Math.abs(saldo);
+    if(saldo>=0) {
+      saldoBox.className='saldo-box';
+      saldoSub.textContent='kcal deficit — goed bezig!';
+    } else {
+      saldoBox.className='saldo-box neg';
+      saldoSub.textContent='kcal overschot';
+    }
+    const pct=budget>0?Math.min((eaten/budget)*100,120):0;
+    const pbar=document.getElementById('pbar');
+    pbar.style.width=Math.min(pct,100)+'%';
+    pbar.className='pbar-fill'+(pct>100?' over':'');
+    document.getElementById('pbar-l').textContent=eaten+' kcal gegeten';
+    document.getElementById('pbar-r').textContent='budget: '+budget;
+  } else {
+    saldoEl.textContent='—';
+    saldoBox.className='saldo-box';
+    saldoSub.textContent='Vul je gegevens in bij instellingen';
+    document.getElementById('pbar').style.width='0%';
+    document.getElementById('pbar-l').textContent='0 kcal';
+    document.getElementById('pbar-r').textContent='budget: —';
+  }
+}
+
+function toggleMeal(m) {
+  if(openMeal===m) {
+    document.getElementById('ep-'+m).classList.remove('open');
+    document.getElementById('tile-'+m).classList.remove('active');
+    openMeal=null;
+  } else {
+    if(openMeal) {
+      document.getElementById('ep-'+openMeal).classList.remove('open');
+      document.getElementById('tile-'+openMeal).classList.remove('active');
+    }
+    document.getElementById('ep-'+m).classList.add('open');
+    document.getElementById('tile-'+m).classList.add('active');
+    setTimeout(()=>document.getElementById('ei-'+m).focus(),50);
+    openMeal=m;
+  }
+}
+
+function saveMeal(m) {
+  const v=parseInt(document.getElementById('ei-'+m).value)||0;
+  getDay(offset)[m]=v;
+  save(); renderKcal();
+}
+
+function saveRunKcal() {
+  const v=parseInt(document.getElementById('run-kcal-in').value)||0;
+  getDay(offset).run=v;
+  save(); renderKcal();
+}
+
+function calcNetto(day) {
+  const stappen = day.stappen || 0;
+  const stationAftrek = day.fiets ? 2500 : 0;
+  const fietsAftrek = Math.round((day.fietskcal || 0) * 8);
+  const netto = Math.max(0, stappen - stationAftrek - fietsAftrek);
+  const kcal = Math.round(netto * 0.035);
+  let uitleg = stappen.toLocaleString('nl');
+  if (stationAftrek) uitleg += ' - ' + stationAftrek + ' (station)';
+  if (fietsAftrek) uitleg += ' - ' + fietsAftrek + ' (fietsen)';
+  uitleg += ' = ' + netto.toLocaleString('nl') + ' × 0.035 = ' + kcal + ' kcal';
+  return { kcal, uitleg };
+}
+
+function saveStappen() {
+  const v = parseInt(document.getElementById('stappen-in').value) || 0;
+  const day = getDay(offset);
+  day.stappen = v;
+  const { kcal, uitleg } = calcNetto(day);
+  day.stappenkcal = kcal;
+  const lbl = document.getElementById('stappen-kcal-lbl');
+  if (lbl) lbl.textContent = v ? uitleg : '';
+  save(); renderKcal();
+}
+
+function saveFietsKcal() {
+  const v = parseInt(document.getElementById('fiets-kcal-in').value) || 0;
+  const day = getDay(offset);
+  day.fietskcal = v;
+  if (day.stappen) {
+    const { kcal } = calcNetto(day);
+    day.stappenkcal = kcal;
+  }
+  save(); renderKcal();
+}
+
+function toggleFiets() {
+  const day = getDay(offset);
+  day.fiets = !day.fiets;
+  if (day.stappen) {
+    const { kcal } = calcNetto(day);
+    day.stappenkcal = kcal;
+  }
+  const tog=document.getElementById('fiets-toggle');
+  const knob=document.getElementById('fiets-knob');
+  if(day.fiets){
+    tog.style.background='var(--accent)';
+    knob.style.left='21px';
+    knob.style.background='#fff';
+    knob.style.opacity='1';
+  } else {
+    tog.style.background='var(--bg-input)';
+    knob.style.left='3px';
+    knob.style.background='rgba(255,255,255,0.3)';
+    knob.style.opacity='1';
+  }
+  save(); renderKcal();
+}
+
+function saveBMR() {
+  state.bmr.geslacht=document.getElementById('s-geslacht').value;
+  state.bmr.leeftijd=parseInt(document.getElementById('s-leeftijd').value)||null;
+  state.bmr.gewicht=parseFloat(document.getElementById('s-gewicht').value)||null;
+  state.bmr.lengte=parseFloat(document.getElementById('s-lengte').value)||null;
+  save(); updateBMROut(); renderKcal();
+}
+
+function applySettings() {
+  const b=state.bmr;
+  document.getElementById('s-geslacht').value=b.geslacht||'m';
+  document.getElementById('s-leeftijd').value=b.leeftijd||'';
+  document.getElementById('s-gewicht').value=b.gewicht||'';
+  document.getElementById('s-lengte').value=b.lengte||'';
+  updateBMROut();
+}
+
+function updateBMROut() {
+  const bmr=calcBMR();
+  const el=document.getElementById('bmr-out');
+  if(bmr) {
+    el.innerHTML='<strong>BMR: '+bmr+' kcal/dag</strong><br><span style="font-size:12px">Dit is je dagelijks verbruik in rust. Budget = BMR + hardloop kcal die dag.</span>';
+  } else {
+    el.textContent='Vul je gegevens in om je BMR te berekenen.';
+  }
+}
+
+function addRun() {
+  const km=parseFloat(document.getElementById('r-km').value);
+  const datum=document.getElementById('r-datum').value;
+  if(!km||!datum){alert('Vul minimaal datum en afstand in');return;}
+  state.runs.push({
+    datum, km:Math.round(km*10)/10,
+    tempo:document.getElementById('r-tempo').value,
+    tijd:parseInt(document.getElementById('r-tijd').value)||0,
+    hr:parseInt(document.getElementById('r-hr').value)||0,
+    cal:parseInt(document.getElementById('r-cal').value)||0
+  });
+  state.runs.sort((a,b)=>b.datum.localeCompare(a.datum));
+  ['r-km','r-tempo','r-tijd','r-hr','r-cal'].forEach(id=>document.getElementById(id).value='');
+  save(); renderRunTab();
+}
+
+function renderRunTab() {
+  const list=document.getElementById('run-list');
+  if(!state.runs.length){
+    list.innerHTML='<div class="empty"><i class="ti ti-run"></i>Nog geen activiteiten</div>';
+  } else {
+    list.innerHTML=state.runs.map(r=>`
+      <div class="run-row2">
+        <div class="dim">${r.datum.slice(5)}</div>
+        <div>${r.km.toFixed(1)}</div>
+        <div class="dim">${r.tempo||'—'}</div>
+        <div class="dim">${r.hr||'—'}</div>
+        <div class="dim">${r.cal||'—'}</div>
+      </div>`).join('');
+  }
+  const now=new Date();
+  const ws=new Date(now); ws.setDate(now.getDate()-(now.getDay()+6)%7); ws.setHours(0,0,0,0);
+  const week=state.runs.filter(r=>new Date(r.datum)>=ws);
+  document.getElementById('w-km').textContent=week.reduce((a,r)=>a+r.km,0).toFixed(1)+' km';
+  document.getElementById('w-tijd').textContent=week.reduce((a,r)=>a+r.tijd,0)+' min';
+  const hrl=week.filter(r=>r.hr);
+  document.getElementById('w-hr').textContent=hrl.length?Math.round(hrl.reduce((a,r)=>a+r.hr,0)/hrl.length)+' bpm':'— bpm';
+  document.getElementById('w-cal').textContent=week.reduce((a,r)=>a+r.cal,0)+' kcal';
+  renderWeekChart();
+}
+
+function getWeekKey(date) {
+  const d=new Date(date), day=d.getDay()||7;
+  d.setDate(d.getDate()-day+1);
+  return d.toISOString().slice(0,10);
+}
+
+function setMetric(m,btn) {
+  runMetric=m;
+  document.querySelectorAll('.seg-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderWeekChart();
+}
+
+function renderWeekChart() {
+  const now=new Date();
+  const weeks=[];
+  for(let w=11;w>=0;w--){
+    const d=new Date(now);
+    d.setDate(now.getDate()-(now.getDay()||7)+1-w*7);
+    weeks.push(d.toISOString().slice(0,10));
+  }
+  const labels=weeks.map(wk=>{ const d=new Date(wk); return d.toLocaleDateString('nl-NL',{day:'numeric',month:'short'}); });
+  const data=weeks.map(wk=>{
+    const runs=state.runs.filter(r=>getWeekKey(r.datum)===wk);
+    if(!runs.length) return 0;
+    if(runMetric==='km') return Math.round(runs.reduce((a,r)=>a+r.km,0)*10)/10;
+    if(runMetric==='tijd') return runs.reduce((a,r)=>a+r.tijd,0);
+    if(runMetric==='hr'){const h=runs.filter(r=>r.hr);return h.length?Math.round(h.reduce((a,r)=>a+r.hr,0)/h.length):0;}
+    if(runMetric==='cal') return runs.reduce((a,r)=>a+r.cal,0);
+    return 0;
+  });
+  if(cWeeks) cWeeks.destroy();
+  cWeeks=new Chart(document.getElementById('chartWeeks'),{
+    type:'bar',
+    data:{labels,datasets:[{label:runMetric,data,backgroundColor:'#5b8dee',borderRadius:5}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{y:{beginAtZero:true,ticks:{color:'#8faad4',font:{size:10}},grid:{color:'rgba(120,160,230,0.08)'}},
+        x:{ticks:{color:'#8faad4',font:{size:9},maxRotation:45,autoSkip:false},grid:{display:false}}}}
+  });
+}
+
+function handleCSV(event) {
+  const file=event.target.files[0]; if(!file) return;
+  const reader=new FileReader();
+  reader.onload=(e)=>{
+    const lines=e.target.result.split('\n').filter(l=>l.trim());
+    if(lines.length<2){alert('CSV lijkt leeg');return;}
+    const headers=lines[0].split(',').map(h=>h.trim().replace(/"/g,'').toLowerCase());
+    let imported=0;
+    for(let i=1;i<lines.length;i++){
+      const cols=lines[i].split(',').map(c=>c.trim().replace(/"/g,''));
+      const row={};headers.forEach((h,j)=>row[h]=cols[j]||'');
+
+      // datum — RunGap: 'local time', Garmin: 'date', Strava: 'activity date'
+      const datumRaw=row['local time']||row['date']||row['datum']||row['activity date']||(row['start time']||'');
+      const datum=datumRaw.slice(0,10);
+
+      // afstand — RunGap in meters, rest in km
+      let km=0;
+      if(row['distance(m)']) km=parseFloat(row['distance(m)'])/1000;
+      else km=parseFloat(row['distance']||row['afstand']||row['distance (km)']||0);
+      km=Math.round(km*10)/10;
+
+      // alleen hardlopen
+      const type=(row['activity']||'').toLowerCase();
+      if(type && !type.includes('run')) continue;
+      if(!datum||!km) continue;
+
+      // duur — RunGap in seconden
+      const duurSec=parseInt(row['duration(s)']||row['elapsed time(s)']||row['elapsed time']||row['moving time']||0);
+      const duurMin=Math.round(duurSec/60);
+
+      // tempo berekenen uit duur en afstand
+      let tempo='';
+      if(duurSec>0&&km>0){
+        const secPerKm=duurSec/km;
+        const m=Math.floor(secPerKm/60);
+        const s=Math.round(secPerKm%60).toString().padStart(2,'0');
+        tempo=m+':'+s+'/km';
+      }
+
+      const hr=parseInt(row['avg heartrate']||row['average heart rate']||row['hartslag']||row['avg hr']||0);
+      const cal=parseInt(row['calories(kcal)']||row['calories']||row['kcal']||0);
+
+      state.runs.push({datum, km, tempo, tijd:duurMin, hr, cal});
+      imported++;
+    }
+    state.runs.sort((a,b)=>b.datum.localeCompare(a.datum));
+    save(); renderRunTab();
+    alert(imported+' activiteiten geïmporteerd!');
+  };
+  reader.readAsText(file);
+  event.target.value='';
+}
+
+function renderProgress() {
+  const labels=[],balance=[],kcals=[];
+  for(let i=-6;i<=0;i++){
+    const k=dateKey(i);
+    const d=new Date(); d.setDate(d.getDate()+i);
+    labels.push(d.toLocaleDateString('nl-NL',{weekday:'short',day:'numeric'}));
+    const day=state.days[k]||{ontbijt:0,lunch:0,diner:0,snacks:0,run:0};
+    const eaten=(day.ontbijt||0)+(day.lunch||0)+(day.diner||0)+(day.snacks||0);
+    kcals.push(eaten);
+    const bmr=calcBMR();
+    const stationAftrekP = day.fiets ? 2500 : 0;
+    const fietsAftrekP = Math.round((day.fietskcal||0)*8);
+    const nettoP = Math.max(0,(day.stappen||0)-stationAftrekP-fietsAftrekP);
+    const stappenKcalP = Math.round(nettoP*0.035);
+    const budget=bmr?bmr+(day.run||0)+(day.fiets?250:0)+(day.fietskcal||0)+stappenKcalP:null;
+    balance.push(budget?Math.round(budget-eaten):0);
+  }
+  if(cBal) cBal.destroy();
+  cBal=new Chart(document.getElementById('chartBalance'),{
+    type:'bar',
+    data:{labels,datasets:[{label:'Saldo',data:balance,backgroundColor:balance.map(b=>b>=0?'#3ecf8e':'#e05c6a'),borderRadius:5}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{y:{ticks:{color:'#8faad4',font:{size:10}},grid:{color:'rgba(120,160,230,0.08)'}},
+        x:{ticks:{color:'#8faad4',font:{size:10}},grid:{display:false}}}}
+  });
+  if(cKcal) cKcal.destroy();
+  cKcal=new Chart(document.getElementById('chartKcal'),{
+    type:'line',
+    data:{labels,datasets:[{label:'kcal',data:kcals,borderColor:'#5b8dee',backgroundColor:'rgba(91,141,238,0.08)',fill:true,tension:0.35,pointRadius:4,pointBackgroundColor:'#5b8dee'}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{y:{beginAtZero:true,ticks:{color:'#8faad4',font:{size:10}},grid:{color:'rgba(120,160,230,0.08)'}},
+        x:{ticks:{color:'#8faad4',font:{size:10}},grid:{display:false}}}}
+  });
+  const weekMap={};
+  Object.keys(state.days).sort().forEach(k=>{
+    const wk=getWeekKey(k);
+    if(!weekMap[wk]) weekMap[wk]={eaten:0,days:0,def:0};
+    const day=state.days[k];
+    const e=(day.ontbijt||0)+(day.lunch||0)+(day.diner||0)+(day.snacks||0);
+    if(e>0){weekMap[wk].eaten+=e;weekMap[wk].days++;}
+    const bmr=calcBMR();
+    const b=bmr?bmr+(day.run||0):null;
+    if(b) weekMap[wk].def+=b-e;
+  });
+  const wkKeys=Object.keys(weekMap).sort().slice(-8);
+  const wa=document.getElementById('p-weekavg');
+  if(wkKeys.length<2){wa.innerHTML='<div class="empty" style="padding:16px 0"><i class="ti ti-chart-bar"></i>Nog te weinig data</div>';return;}
+  wa.innerHTML=wkKeys.map(wk=>{
+    const d=new Date(wk);
+    const lbl=d.toLocaleDateString('nl-NL',{day:'numeric',month:'short'});
+    const avg=weekMap[wk].days?Math.round(weekMap[wk].eaten/weekMap[wk].days):0;
+    const def=Math.round(weekMap[wk].def);
+    return `<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:0.5px solid var(--border);font-size:13px">
+      <span style="color:var(--text-secondary)">${lbl}</span>
+      <span style="color:var(--text-primary)">${avg} kcal/dag</span>
+      <span style="color:${def>=0?'#3ecf8e':'#e05c6a'}">${def>=0?'+':''}${def}</span>
+    </div>`;
+  }).join('');
+}
+
+function exportData() {
+  const json=JSON.stringify(state,null,2);
+  const blob=new Blob([json],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download='tracker_data.json';a.click();
+}
+
+function importData(event) {
+  const file=event.target.files[0]; if(!file) return;
+  const reader=new FileReader();
+  reader.onload=(e)=>{
+    try {
+      const imported=JSON.parse(e.target.result);
+      if(!imported.days&&!imported.runs){alert('Ongeldig bestand');return;}
+      if(confirm('Wil je je huidige data overschrijven met dit bestand?')){
+        state=imported;
+        if(!state.runs) state.runs=[];
+        if(!state.days) state.days={};
+        save(); applySettings(); renderKcal();
+        alert('Data succesvol geïmporteerd!');
+      }
+    } catch(e){ alert('Kon bestand niet inlezen'); }
+  };
+  reader.readAsText(file);
+  event.target.value='';
+}
+
+function clearAll() {
+  state={bmr:{geslacht:'m',leeftijd:null,gewicht:null,lengte:null},days:{},runs:[]};
+  save();applySettings();renderKcal();
+}
+
+load();
+renderKcal();
+document.getElementById('r-datum').value=dateKey(0);
+</script>
+</body>
+</html>
